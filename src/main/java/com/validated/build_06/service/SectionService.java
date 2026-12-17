@@ -80,14 +80,21 @@ public class SectionService {
     }
 
     public Section getByCrn(String crn) {
+
         return repo.findByCrn(crn)
-                .orElseThrow(() -> new ResourceNotFoundException("Section with CRN " + crn + " not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "section.not-found",
+                                "Section with CRN " + crn + " not found"));
     }
 
-    // The caller must own the transaction for the lock to protect the whole operation.
     @Transactional(propagation = Propagation.MANDATORY)
     public Section getByCrnForUpdate(String crn) {
+
         return repo.findByCrnForUpdate(crn)
-                .orElseThrow(() -> new ResourceNotFoundException("Section with CRN " + crn + " not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "section.not-found",
+                                "Section with CRN " + crn + " not found"));
     }
 }

@@ -52,15 +52,23 @@ public class GlobalExceptionHandler {
         }
 
         @ExceptionHandler(ResourceNotFoundException.class)
-        public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException ex,
-                        HttpServletRequest req) {
-                ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        public ResponseEntity<ProblemDetail> handleNotFound(
+                ResourceNotFoundException ex,
+                HttpServletRequest req) {
+
+                ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                        HttpStatus.NOT_FOUND, ex.getMessage());
+
                 pd.setTitle("Resource Not Found");
                 pd.setType(URI.create("https://example.com/problems/not-found"));
                 pd.setInstance(URI.create(req.getRequestURI()));
+
+                // Machine-readable error identifier.
+                pd.setProperty("rule", ex.getRule());
+
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                                .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
-                                .body(pd);
+                        .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(pd);
         }
 
         @ExceptionHandler(ConflictException.class)
@@ -101,5 +109,24 @@ public class GlobalExceptionHandler {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                                 .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
                                 .body(pd);
+        }
+
+        @ExceptionHandler(BadRequestException.class)
+        public ResponseEntity<ProblemDetail> handleBusinessBadRequest(
+                BadRequestException ex,
+                HttpServletRequest req) {
+
+                ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                        HttpStatus.BAD_REQUEST, ex.getMessage());
+
+                pd.setTitle("Bad Request");
+                pd.setType(URI.create("https://example.com/problems/bad-request"));
+                pd.setInstance(URI.create(req.getRequestURI()));
+
+                pd.setProperty("rule", ex.getRule());
+
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                        .body(pd);
         }
 }
