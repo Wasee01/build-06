@@ -8,6 +8,8 @@ import com.validated.build_06.repository.SectionRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SectionService {
@@ -32,12 +34,25 @@ public class SectionService {
             throw new ConflictException("section.crn.unique",
                     "A section with CRN '" + req.getCrn() + "' already exists.");
         }
+        int capacity = req.getCapacity() == null ? Section.DEFAULT_CAPACITY : req.getCapacity();
         return repo.save(new Section(req.getCrn(), req.getCourseCode(),
-                req.getTermStart(), req.getTermEnd()));
+                req.getTermStart(), req.getTermEnd(), capacity));
     }
 
+    @Transactional
     public Section update(Long id, SectionRequest req) {
-        Section existing = get(id);
+        Section existing = getByIdForUpdate(id);
+        if (!existing.getCrn().equals(req.getCrn()) && existing.getSeatsTaken() > 0) {
+            throw new ConflictException("section.crn.occupied",
+                    "Cannot change the CRN of a section with occupied seats.");
+        }
+        if (req.getCapacity() != null) {
+            if (req.getCapacity() < existing.getSeatsTaken()) {
+                throw new ConflictException("section.capacity.below-occupied",
+                        "Capacity cannot be reduced below the number of occupied seats.");
+            }
+            existing.setCapacity(req.getCapacity());
+        }
         if (!existing.getCrn().equals(req.getCrn()) && repo.existsByCrn(req.getCrn())) {
             throw new ConflictException("section.crn.unique",
                     "A section with CRN '" + req.getCrn() + "' already exists.");
@@ -49,19 +64,30 @@ public class SectionService {
         return repo.save(existing);
     }
 
+    @Transactional
     public void delete(Long id) {
-        if (!repo.existsById(id)) {
-            throw new ResourceNotFoundException("Section " + id + " not found");
+        Section existing = getByIdForUpdate(id);
+        if (existing.getSeatsTaken() > 0) {
+            throw new ConflictException("section.delete.occupied",
+                    "Cannot delete a section with occupied seats.");
         }
-        repo.deleteById(id);
+        repo.delete(existing);
+    }
 
+    private Section getByIdForUpdate(Long id) {
+        return repo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Section " + id + " not found"));
     }
 
     public Section getByCrn(String crn) {
-        return repo.findAll().stream()
-                .filter(s -> s.getCrn().equals(crn))
-                .findFirst()
+        return repo.findByCrn(crn)
                 .orElseThrow(() -> new ResourceNotFoundException("Section with CRN " + crn + " not found"));
     }
 
+    // The caller must own the transaction for the lock to protect the whole operation.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Section getByCrnForUpdate(String crn) {
+        return repo.findByCrnForUpdate(crn)
+                .orElseThrow(() -> new ResourceNotFoundException("Section with CRN " + crn + " not found"));
+    }
 }
