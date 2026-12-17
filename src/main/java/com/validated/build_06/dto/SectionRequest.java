@@ -28,6 +28,19 @@ public class SectionRequest {
     @Schema(example = "2030-05-15")
     private LocalDate termEnd;
 
+    // Optional for backward compatibility with existing section requests.
+    @Min(value = 1, message = "capacity must be at least 1")
+    @Schema(example = "30")
+    private Integer capacity;
+
+    public Integer getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(Integer capacity) {
+        this.capacity = capacity;
+    }
+
     public String getCrn() {
         return crn;
     }
