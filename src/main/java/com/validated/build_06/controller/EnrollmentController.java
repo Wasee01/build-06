@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.validated.build_06.dto.SwapRequest;
 
 import java.net.URI;
 
@@ -27,5 +28,12 @@ public class EnrollmentController {
     public ResponseEntity<Enrollment> enroll(@Valid @RequestBody EnrollmentRequest req) {
         Enrollment e = service.enroll(req);
         return ResponseEntity.created(URI.create("/api/enrollments/" + e.getId())).body(e);
+    }
+
+    @PostMapping("/swap")
+    public ResponseEntity<Enrollment> swap(
+            @Valid @RequestBody SwapRequest req) {
+
+        return ResponseEntity.ok(service.swap(req));
     }
 }
